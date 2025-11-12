@@ -1,0 +1,63 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and Release
+    runs-on: macos-13
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Swift
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "5.9"
+
+      - name: Build Release
+        run: swift build -c release
+
+      - name: Package App
+        run: bash package_app.sh
+
+      - name: Get version from tag
+        id: get_version
+        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          name: Release ${{ steps.get_version.outputs.VERSION }}
+          draft: false
+          prerelease: false
+          files: |
+            dist/Tadadak.zip
+            dist/Tadadak.dmg
+          body: |
+            ## Chocoya Tadadak ${{ steps.get_version.outputs.VERSION }}
+
+            ### 설치 방법
+
+            1. **DMG 파일 다운로드**: `Tadadak.dmg`를 다운로드하세요
+            2. DMG 파일을 열고 `Tadadak.app`을 Applications 폴더로 드래그하세요
+            3. 또는 **ZIP 파일**: `Tadadak.zip`을 다운로드하고 압축을 푼 후 Applications 폴더로 이동하세요
+
+            ### Installation
+
+            1. **Download DMG**: Download `Tadadak.dmg`
+            2. Open the DMG and drag `Tadadak.app` to your Applications folder
+            3. Or **Download ZIP**: Download `Tadadak.zip`, extract it, and move to Applications folder
+
+            ### 참고사항 / Note
+            - 첫 실행시 접근성 권한이 필요합니다 / Accessibility permission is required on first launch
+            - macOS 13 (Ventura) 이상 필요 / Requires macOS 13 (Ventura) or later
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
